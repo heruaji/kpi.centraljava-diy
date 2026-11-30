@@ -14,7 +14,7 @@ export interface SyncEnv extends EnvSource {
 
 // Re-read a rolling window before the cursor so edits or previously skipped
 // rows are reconciled into D1 during ordinary incremental syncs.
-const RECONCILE_LOOKBACK_ROWS = 500;
+const RECONCILE_LOOKBACK_ROWS = 3000;
 
 function rowsFromRaw(headerValues: unknown[][], dataValues: unknown[][]): Row[] {
   const header = (headerValues[0] || []).map(String);
