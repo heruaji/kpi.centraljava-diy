@@ -432,7 +432,7 @@ export default function App() {
     const value=key==='sla'?selectedArea.sla??null:key==='sorterFm'?selectedArea.productivityByRole?.sorter.fm.value??null:key==='sorterLm'?selectedArea.productivityByRole?.sorter.lm.value??null:key==='courierFm'?selectedArea.productivityByRole?.courier.fm.value??null:key==='courierLm'?selectedArea.productivityByRole?.courier.lm.value??null:detail?.actual??null;
     return {key,label:cfg.label,value,unit:cfg.percent?'percent' as const:'number' as const,target:cfg.target,direction:cfg.direction};
   }) : [];
-  const controlBridgeBranchId = controlAreaCategory==='sla' ? slaBranchDetailId : controlAreaCategory==='kpi' ? kpiBranchDetailId : controlAreaCategory==='productivity' ? productivityBranchId : controlAreaCategory==='drivers' ? driversBranchId : null;
+  const controlBridgeBranchId = selectedBranchId;
   const controlBridgeBranch = activeModule==='control' && selectedAreaId && controlBridgeBranchId
     ? selectedArea?.branches?.find(branch=>branch.id===controlBridgeBranchId) ?? null
     : null;
@@ -441,16 +441,20 @@ export default function App() {
         const cfg=controlTrendConfig[key];
         const detail=controlBridgeBranch.ranking?.details?.find(item=>item.key===key);
         const value=key==='sla'
-          ? controlBridgeBranch.sla ?? detail?.actual ?? null
-          : key==='sorterFm'
-            ? controlBridgeBranch.productivityByRole?.sorter.fm.value ?? detail?.actual ?? null
-            : key==='sorterLm'
-              ? controlBridgeBranch.productivityByRole?.sorter.lm.value ?? detail?.actual ?? null
-              : key==='courierFm'
-                ? controlBridgeBranch.productivityByRole?.courier.fm.value ?? detail?.actual ?? null
-                : key==='courierLm'
-                  ? controlBridgeBranch.productivityByRole?.courier.lm.value ?? detail?.actual ?? null
-                  : detail?.actual ?? null;
+          ? controlBridgeBranch.sla ?? null
+          : key==='cod'
+            ? controlBridgeBranch.operations?.codTransferRate ?? null
+            : key==='failed'
+              ? controlBridgeBranch.operations?.failedDeliveryRate ?? null
+              : key==='backlog'
+                ? controlBridgeBranch.operations?.backlogRate ?? null
+                : key==='sorterFm'
+                  ? controlBridgeBranch.productivityByRole?.sorter.fm.value ?? null
+                  : key==='sorterLm'
+                    ? controlBridgeBranch.productivityByRole?.sorter.lm.value ?? null
+                    : key==='courierFm'
+                      ? controlBridgeBranch.productivityByRole?.courier.fm.value ?? null
+                      : controlBridgeBranch.productivityByRole?.courier.lm.value ?? null;
         return {key,label:cfg.label,value,unit:cfg.percent?'percent' as const:'number' as const,target:cfg.target,direction:cfg.direction};
       })
     : [];
@@ -578,7 +582,7 @@ export default function App() {
     };
     return {
       areaId: selectedAreaId,
-      branchId: controlAreaCategory==='sla' ? slaBranchDetailId : controlAreaCategory==='kpi' ? kpiBranchDetailId : controlAreaCategory==='productivity' ? productivityBranchId : controlAreaCategory==='drivers' ? driversBranchId : selectedBranchId,
+      branchId: selectedBranchId,
       areaLabel: 'Area Control Tower',
       branchLabel: 'Gerai Control Tower',
       region: () => {
