@@ -432,7 +432,39 @@ export default function App() {
     const value=key==='sla'?selectedArea.sla??null:key==='sorterFm'?selectedArea.productivityByRole?.sorter.fm.value??null:key==='sorterLm'?selectedArea.productivityByRole?.sorter.lm.value??null:key==='courierFm'?selectedArea.productivityByRole?.courier.fm.value??null:key==='courierLm'?selectedArea.productivityByRole?.courier.lm.value??null:detail?.actual??null;
     return {key,label:cfg.label,value,unit:cfg.percent?'percent' as const:'number' as const,target:cfg.target,direction:cfg.direction};
   }) : [];
-  const visibleCards = !selectedArea && !selectedBranch ? controlMetricCards : selectedBranch ? [
+  const controlBridgeBranchId = activeModule==='control' && selectedAreaId
+    ? (controlAreaCategory==='sla' ? (slaBranchDetailId ?? selectedBranchId)
+      : controlAreaCategory==='kpi' ? (kpiBranchDetailId ?? selectedBranchId)
+      : controlAreaCategory==='productivity' ? (productivityBranchId ?? selectedBranchId)
+      : (driversBranchId ?? selectedBranchId))
+    : selectedBranchId;
+  const controlBridgeBranch = activeModule==='control' && selectedAreaId && controlBridgeBranchId
+    ? selectedArea?.branches?.find(branch=>branch.id===controlBridgeBranchId) ?? null
+    : null;
+  const controlHeaderBranch = controlBridgeBranch ?? selectedBranch;
+  const controlBridgeBranchMetricCards = controlBridgeBranch
+    ? (['sla','cod','failed','backlog','sorterFm','sorterLm','courierFm','courierLm'] as const).map(key=>{
+        const cfg=controlTrendConfig[key];
+        const detail=controlBridgeBranch.ranking?.details?.find(item=>item.key===key);
+        const value=key==='sla'
+          ? controlBridgeBranch.sla ?? null
+          : key==='cod'
+            ? controlBridgeBranch.operations?.codTransferRate ?? null
+            : key==='failed'
+              ? controlBridgeBranch.operations?.failedDeliveryRate ?? null
+              : key==='backlog'
+                ? controlBridgeBranch.operations?.backlogRate ?? null
+                : key==='sorterFm'
+                  ? controlBridgeBranch.productivityByRole?.sorter.fm.value ?? null
+                  : key==='sorterLm'
+                    ? controlBridgeBranch.productivityByRole?.sorter.lm.value ?? null
+                    : key==='courierFm'
+                      ? controlBridgeBranch.productivityByRole?.courier.fm.value ?? null
+                      : controlBridgeBranch.productivityByRole?.courier.lm.value ?? null;
+        return {key,label:cfg.label,value,unit:cfg.percent?'percent' as const:'number' as const,target:cfg.target,direction:cfg.direction};
+      })
+    : [];
+  const visibleCards = controlBridgeBranch ? controlBridgeBranchMetricCards : !selectedArea && !selectedBranch ? controlMetricCards : selectedBranch ? [
     {key:'sla',label:'SLA Performance',value:selectedBranch.sla ?? null,unit:'percent' as const},
     {key:'kpi',label:`KPI ${selectedBranch.function}`,value:selectedBranch.kpiScore ?? null,unit:'percent' as const},
     {key:'penalty',label:'Pengurang KPI',value:selectedBranch.penalty ?? null,unit:'percent' as const},
@@ -555,9 +587,27 @@ export default function App() {
       area: () => setDriversBranchId(null)
     };
     return {
-      areaId: selectedAreaId, branchId: selectedBranchId, areaLabel: 'Area Control Tower', branchLabel: 'Gerai Control Tower',
-      region: () => { setSelectedKpiKey(null); setSelectedDriver(null); setSelectedBranchId(null); setSelectedAreaId(null); },
-      area: () => { setSelectedKpiKey(null); setSelectedDriver(null); setSelectedBranchId(null); }
+      areaId: selectedAreaId,
+      branchId: activeModule==='control' && selectedAreaId
+        ? (controlAreaCategory==='sla' ? (slaBranchDetailId ?? selectedBranchId)
+          : controlAreaCategory==='kpi' ? (kpiBranchDetailId ?? selectedBranchId)
+          : controlAreaCategory==='productivity' ? (productivityBranchId ?? selectedBranchId)
+          : (driversBranchId ?? selectedBranchId))
+        : selectedBranchId,
+      areaLabel: 'Area Control Tower',
+      branchLabel: 'Gerai Control Tower',
+      region: () => {
+        setSelectedKpiKey(null); setSelectedDriver(null); setSelectedBranchId(null); setSelectedAreaId(null);
+        setSlaBranchDetailId(null); setSlaAreaId(null); setKpiBranchDetailId(null); setKpiAreaId(null);
+        setProductivityBranchId(null); setProductivityAreaId(null); setDriversBranchId(null); setDriversAreaId(null);
+      },
+      area: () => {
+        setSelectedKpiKey(null); setSelectedDriver(null); setSelectedBranchId(null);
+        if(controlAreaCategory==='sla') setSlaBranchDetailId(null);
+        if(controlAreaCategory==='kpi') setKpiBranchDetailId(null);
+        if(controlAreaCategory==='productivity') setProductivityBranchId(null);
+        if(controlAreaCategory==='drivers') setDriversBranchId(null);
+      }
     };
   })();
   const controlSlaBridge = activeModule==='control' && !!selectedAreaId && controlAreaCategory==='sla';
@@ -644,7 +694,7 @@ export default function App() {
         <DashboardTopbar
           titleContent={<div className="title-row">
             <div>
-              {faqOpen?<><h1>FAQ</h1><div className="breadcrumb"><strong>Panduan KPI, Tier & Pengurang</strong></div></>:activeModule==='productivity'?<><h1>Productivity</h1><div className="breadcrumb"><button onClick={()=>{setProductivityAreaId(null);setProductivityBranchId(null)}}>Productivity</button><span>/</span><strong>{productivityRole==='courier'?'Kurir':'Sorter'} {productivityMile.toUpperCase()}</strong></div></>:activeModule==='drivers'?<><h1>Performance Drivers</h1><div className="breadcrumb"><button>Performance Drivers</button><span>/</span><strong>Region</strong></div></>:activeModule==='kpi'?<><h1>{kpiSelectedBranch?'Detail KPI Gerai':kpiSelectedArea?'Area KPI Performance':'KPI Performance'}</h1><div className="breadcrumb"><button onClick={()=>{setKpiAreaId(null);setKpiBranchDetailId(null);setKpiDailyDate(null)}}>KPI Performance</button><span>/</span><button onClick={()=>{setKpiAreaId(null);setKpiBranchDetailId(null);setKpiDailyDate(null)}}>{kpiFunction}</button>{kpiSelectedArea&&<><span>/</span><button onClick={()=>{setKpiBranchDetailId(null);setKpiDailyDate(null)}}>{kpiSelectedArea.name}</button></>}{kpiSelectedBranch&&<><span>/</span><strong>{kpiSelectedBranch.name}</strong></>}</div></>:activeModule==='sla'?<><h1>{slaSelectedBranch?'Detail Gerai':slaSelectedArea?'Area SLA Performance':'SLA Performance'}</h1><div className="breadcrumb"><button onClick={()=>{setSlaAreaId(null);setSlaBranchDetailId(null)}}>Central Java - DIY</button><span>/</span><button onClick={()=>{setSlaAreaId(null);setSlaBranchDetailId(null)}}>Region</button>{slaSelectedArea&&<><span>/</span><button onClick={()=>setSlaBranchDetailId(null)}>{slaSelectedArea.name}</button></>}{slaSelectedBranch&&<><span>/</span><strong>{slaSelectedBranch.name}</strong></>}</div></>:<><h1>{selectedKpi ? 'KPI REGION Detail' : selectedBranch ? 'Gerai KPI REGION' : selectedArea ? 'Area KPI REGION' : 'KPI REGION'}</h1><div className="breadcrumb"><button onClick={()=>{setSelectedKpiKey(null);setSelectedDriver(null);setSelectedBranchId(null);setSelectedAreaId(null)}}>Central Java - DIY</button><span>/</span><button onClick={()=>{setSelectedKpiKey(null);setSelectedDriver(null);setSelectedBranchId(null);setSelectedAreaId(null)}}>Region</button>{selectedArea&&<><span>/</span><button onClick={()=>{setSelectedKpiKey(null);setSelectedDriver(null);setSelectedBranchId(null)}}>{selectedArea.name}</button></>}{selectedBranch&&<><span>/</span><button onClick={()=>{setSelectedKpiKey(null);setSelectedDriver(null)}}>{selectedBranch.name}</button></>}{selectedKpi&&<><span>/</span><strong>{selectedKpi.label}</strong></>}</div></>}
+              {faqOpen?<><h1>FAQ</h1><div className="breadcrumb"><strong>Panduan KPI, Tier & Pengurang</strong></div></>:activeModule==='productivity'?<><h1>Productivity</h1><div className="breadcrumb"><button onClick={()=>{setProductivityAreaId(null);setProductivityBranchId(null)}}>Productivity</button><span>/</span><strong>{productivityRole==='courier'?'Kurir':'Sorter'} {productivityMile.toUpperCase()}</strong></div></>:activeModule==='drivers'?<><h1>Performance Drivers</h1><div className="breadcrumb"><button>Performance Drivers</button><span>/</span><strong>Region</strong></div></>:activeModule==='kpi'?<><h1>{kpiSelectedBranch?'Detail KPI Gerai':kpiSelectedArea?'Area KPI Performance':'KPI Performance'}</h1><div className="breadcrumb"><button onClick={()=>{setKpiAreaId(null);setKpiBranchDetailId(null);setKpiDailyDate(null)}}>KPI Performance</button><span>/</span><button onClick={()=>{setKpiAreaId(null);setKpiBranchDetailId(null);setKpiDailyDate(null)}}>{kpiFunction}</button>{kpiSelectedArea&&<><span>/</span><button onClick={()=>{setKpiBranchDetailId(null);setKpiDailyDate(null)}}>{kpiSelectedArea.name}</button></>}{kpiSelectedBranch&&<><span>/</span><strong>{kpiSelectedBranch.name}</strong></>}</div></>:activeModule==='sla'?<><h1>{slaSelectedBranch?'Detail Gerai':slaSelectedArea?'Area SLA Performance':'SLA Performance'}</h1><div className="breadcrumb"><button onClick={()=>{setSlaAreaId(null);setSlaBranchDetailId(null)}}>Central Java - DIY</button><span>/</span><button onClick={()=>{setSlaAreaId(null);setSlaBranchDetailId(null)}}>Region</button>{slaSelectedArea&&<><span>/</span><button onClick={()=>setSlaBranchDetailId(null)}>{slaSelectedArea.name}</button></>}{slaSelectedBranch&&<><span>/</span><strong>{slaSelectedBranch.name}</strong></>}</div></>:<><h1>{selectedKpi ? 'KPI REGION Detail' : controlHeaderBranch ? 'Gerai KPI REGION' : selectedArea ? 'Area KPI REGION' : 'KPI REGION'}</h1><div className="breadcrumb"><button onClick={()=>{setSelectedKpiKey(null);setSelectedDriver(null);setSelectedBranchId(null);setSelectedAreaId(null)}}>Central Java - DIY</button><span>/</span><button onClick={()=>{setSelectedKpiKey(null);setSelectedDriver(null);setSelectedBranchId(null);setSelectedAreaId(null)}}>Region</button>{selectedArea&&<><span>/</span><button onClick={()=>{setSelectedKpiKey(null);setSelectedDriver(null);setSelectedBranchId(null)}}>{selectedArea.name}</button></>}{controlHeaderBranch&&<><span>/</span><button onClick={()=>{setSelectedKpiKey(null);setSelectedDriver(null);setSlaBranchDetailId(null);setKpiBranchDetailId(null);setProductivityBranchId(null);setDriversBranchId(null)}}>{controlHeaderBranch.name}</button></>}{selectedKpi&&<><span>/</span><strong>{selectedKpi.label}</strong></>}</div></>}
             </div>
           </div>}
           faqOpen={faqOpen}
