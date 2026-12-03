@@ -432,7 +432,29 @@ export default function App() {
     const value=key==='sla'?selectedArea.sla??null:key==='sorterFm'?selectedArea.productivityByRole?.sorter.fm.value??null:key==='sorterLm'?selectedArea.productivityByRole?.sorter.lm.value??null:key==='courierFm'?selectedArea.productivityByRole?.courier.fm.value??null:key==='courierLm'?selectedArea.productivityByRole?.courier.lm.value??null:detail?.actual??null;
     return {key,label:cfg.label,value,unit:cfg.percent?'percent' as const:'number' as const,target:cfg.target,direction:cfg.direction};
   }) : [];
-  const visibleCards = !selectedArea && !selectedBranch ? controlMetricCards : selectedBranch ? [
+  const controlBridgeBranchId = controlAreaCategory==='sla' ? slaBranchDetailId : controlAreaCategory==='kpi' ? kpiBranchDetailId : controlAreaCategory==='productivity' ? productivityBranchId : controlAreaCategory==='drivers' ? driversBranchId : null;
+  const controlBridgeBranch = activeModule==='control' && selectedAreaId && controlBridgeBranchId
+    ? selectedArea?.branches?.find(branch=>branch.id===controlBridgeBranchId) ?? null
+    : null;
+  const controlBridgeBranchMetricCards = controlBridgeBranch
+    ? (['sla','cod','failed','backlog','sorterFm','sorterLm','courierFm','courierLm'] as const).map(key=>{
+        const cfg=controlTrendConfig[key];
+        const detail=controlBridgeBranch.ranking?.details?.find(item=>item.key===key);
+        const value=key==='sla'
+          ? controlBridgeBranch.sla ?? detail?.actual ?? null
+          : key==='sorterFm'
+            ? controlBridgeBranch.productivityByRole?.sorter.fm.value ?? detail?.actual ?? null
+            : key==='sorterLm'
+              ? controlBridgeBranch.productivityByRole?.sorter.lm.value ?? detail?.actual ?? null
+              : key==='courierFm'
+                ? controlBridgeBranch.productivityByRole?.courier.fm.value ?? detail?.actual ?? null
+                : key==='courierLm'
+                  ? controlBridgeBranch.productivityByRole?.courier.lm.value ?? detail?.actual ?? null
+                  : detail?.actual ?? null;
+        return {key,label:cfg.label,value,unit:cfg.percent?'percent' as const:'number' as const,target:cfg.target,direction:cfg.direction};
+      })
+    : [];
+  const visibleCards = controlBridgeBranch ? controlBridgeBranchMetricCards : !selectedArea && !selectedBranch ? controlMetricCards : selectedBranch ? [
     {key:'sla',label:'SLA Performance',value:selectedBranch.sla ?? null,unit:'percent' as const},
     {key:'kpi',label:`KPI ${selectedBranch.function}`,value:selectedBranch.kpiScore ?? null,unit:'percent' as const},
     {key:'penalty',label:'Pengurang KPI',value:selectedBranch.penalty ?? null,unit:'percent' as const},
@@ -555,9 +577,22 @@ export default function App() {
       area: () => setDriversBranchId(null)
     };
     return {
-      areaId: selectedAreaId, branchId: selectedBranchId, areaLabel: 'Area Control Tower', branchLabel: 'Gerai Control Tower',
-      region: () => { setSelectedKpiKey(null); setSelectedDriver(null); setSelectedBranchId(null); setSelectedAreaId(null); },
-      area: () => { setSelectedKpiKey(null); setSelectedDriver(null); setSelectedBranchId(null); }
+      areaId: selectedAreaId,
+      branchId: controlAreaCategory==='sla' ? slaBranchDetailId : controlAreaCategory==='kpi' ? kpiBranchDetailId : controlAreaCategory==='productivity' ? productivityBranchId : controlAreaCategory==='drivers' ? driversBranchId : selectedBranchId,
+      areaLabel: 'Area Control Tower',
+      branchLabel: 'Gerai Control Tower',
+      region: () => {
+        setSelectedKpiKey(null); setSelectedDriver(null); setSelectedBranchId(null); setSelectedAreaId(null);
+        setSlaBranchDetailId(null); setSlaAreaId(null); setKpiBranchDetailId(null); setKpiAreaId(null);
+        setProductivityBranchId(null); setProductivityAreaId(null); setDriversBranchId(null); setDriversAreaId(null);
+      },
+      area: () => {
+        setSelectedKpiKey(null); setSelectedDriver(null); setSelectedBranchId(null);
+        if(controlAreaCategory==='sla') setSlaBranchDetailId(null);
+        if(controlAreaCategory==='kpi') setKpiBranchDetailId(null);
+        if(controlAreaCategory==='productivity') setProductivityBranchId(null);
+        if(controlAreaCategory==='drivers') setDriversBranchId(null);
+      }
     };
   })();
   const controlSlaBridge = activeModule==='control' && !!selectedAreaId && controlAreaCategory==='sla';
